@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.1.1" />
+    <PackageReference Include="MediatR" Version="14.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ApiKeyService.Domain\ApiKeyService.Domain.csproj" />
+    <ProjectReference Include="..\..\Shared\Datum.Shared.Api\Datum.Shared.Api.csproj" />
+    <ProjectReference Include="..\..\Shared\Datum.Shared.Application\Datum.Shared.Application.csproj" />
+    <ProjectReference Include="..\..\Shared\Datum.Shared.Domain\Datum.Shared.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

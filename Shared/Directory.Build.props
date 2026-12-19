@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Authors>Datum</Authors>
+    <Company>Datum</Company>
+    <Product>Datum.Shared</Product>
+    <IsPackable>true</IsPackable>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <PackageProjectUrl>https://dev.azure.com/datumorg</PackageProjectUrl>
+    <RepositoryUrl>https://dev.azure.com/datumorg</RepositoryUrl>
+    <PackageTags>datum;shared;microservices</PackageTags>
+  </PropertyGroup>
+</Project>

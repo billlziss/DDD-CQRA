@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.22">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="8.0.11" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.9.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UserDirectoryService.Application\UserDirectoryService.Application.csproj" />
+    <ProjectReference Include="..\UserDirectoryService.Infrastructure\UserDirectoryService.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Shared\Datum.Shared.Api\Datum.Shared.Api.csproj" />
+<ProjectReference Include="..\..\Shared\Datum.Shared.KeyVault\Datum.Shared.KeyVault.csproj" />
+  </ItemGroup>
+
+</Project>

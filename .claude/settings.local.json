@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir /b /ad \"C:\\\\DatumOrg\\\\Source\\\\Microservices\")",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" status AuthService/AuthService.API/Controllers/AuthController.cs)",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" restore AuthService/AuthService.API/Controllers/AuthController.cs)",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" add \"AuthService/AuthService.Infrastructure/Configurations/\")",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" checkout -- AuthService/AuthService.API/Controllers/AuthController.cs)",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" diff AuthService/AuthService.API/Controllers/AuthController.cs)",
+      "Bash(awk:*)",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" add \"AuthService/AuthService.API/Controllers/AuthController.cs\")",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" commit -m \"$\\(cat <<''EOF''\nRename entity configurations and return 401 for invalid tokens\n\n- Rename AuthTokenConfiguration to AuthTokenEntityConfiguration\n- Rename ConfigurationConfiguration to ConfigurationEntityConfiguration\n- Rename UserConfiguration to UserEntityConfiguration\n- Rename UserContactMappingConfiguration to UserContactMappingEntityConfiguration\n- Update /api/auth/validate to return 401 Unauthorized when token is invalid\n\n🤖 Generated with [Claude Code]\\(https://claude.com/claude-code\\)\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" diff AuthService/AuthService.Application/Services/TokenService.cs)",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" add AuthService/AuthService.Application/Services/TokenService.cs)",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" commit -m \"$\\(cat <<''EOF''\nFix refresh endpoint algorithm comparison causing 400 error\n\nThe algorithm check compared jwtToken.Header.Alg \\(returns \"HS256\"\\) against\nSecurityAlgorithms.HmacSha256Signature \\(the full URI format\\). Changed to\nuse SecurityAlgorithms.HmacSha256 which matches the JWT header format.\n\n🤖 Generated with [Claude Code]\\(https://claude.com/claude-code\\)\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git -C \"C:/DatumOrg/Source/Microservices\" commit -m \"$\\(cat <<''EOF''\nFix JwtConfig property names in TokenService\n\n- Change AccessLifetimeMinutes to AccessLifetime\n- Change ClockSkewMinutes to ClockSkew\n\nThese property names match the actual JwtConfig class definition.\n\n🤖 Generated with [Claude Code]\\(https://claude.com/claude-code\\)\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(dotnet build:*)"
+    ]
+  }
+}

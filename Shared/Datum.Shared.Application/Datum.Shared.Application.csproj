@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>Datum.Shared.Application</PackageId>
+    <Description>Shared application layer components for Datum microservices including pagination and domain event notifications</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Datum.Shared.Domain" Version="$(Version)" />
+    <PackageReference Include="MediatR" Version="12.4.1" />
+  </ItemGroup>
+
+</Project>

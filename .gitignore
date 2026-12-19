@@ -1,0 +1,118 @@
+﻿# Build outputs
+bin/
+obj/
+out/
+
+# Visual Studio
+.vs/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Rider
+.idea/
+
+# NuGet
+*.nupkg
+*.snupkg
+**/packages/
+NuGet.Config
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Test results
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+
+# NCrunch
+*.ncrunchproject
+*.ncrunchsolution
+_NCrunch_*
+
+# Publish output
+publish/
+PublishOutput/
+
+# User secrets
+secrets.json
+appsettings.*.json
+!appsettings.json
+!appsettings.Development.json
+
+#basics
+bin/
+obj/
+.vs/
+*.user
+*.suo
+appsettings.Development.json
+.env
+
+
+# Environment files
+.env
+.env.*
+*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Azure
+.azure/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Generated files
+*.Generated.cs
+*.g.cs
+
+# EF Migrations designer files (optional - some teams track these)
+# **/Migrations/*.Designer.cs
+
+# Swagger/OpenAPI generated
+wwwroot/swagger/
+
+# Application Insights
+ApplicationInsights.config
+
+# Backup files
+*.bak
+*.orig
+/CompanyEnrichment/.vs/ProjectEvaluation/companyenrichment.metadata.v10.bin
+/CompanyEnrichment/.vs/ProjectEvaluation/companyenrichment.projects.v10.bin
+/CompanyEnrichment/.vs/ProjectEvaluation/companyenrichment.strings.v10.bin
+nul

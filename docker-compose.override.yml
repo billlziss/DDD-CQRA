@@ -1,0 +1,81 @@
+# Override file for local development
+# This file is automatically merged with docker-compose.yml
+# Use this to override settings for local development without committing secrets
+
+services:
+  # Note: SQL Server connection strings are provided via Azure Key Vault
+  # No local SQL Server container is needed
+
+  authservice:
+    ports:
+      - "${AUTH_SERVICE_HTTP_PORT:-5058}:80"
+      - "${AUTH_SERVICE_HTTPS_PORT:-7259}:443"
+    volumes:
+      # Mount source code for hot reload (optional - requires .NET watch)
+      - ./Microservices/AuthService:/src/Microservices/AuthService:ro
+      # Azure CLI token cache (Windows - read-write because Azure CLI needs to write cache files)
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+      # For Linux/Mac, uncomment and use:
+      # - ${HOME}/.azure:/root/.azure:rw
+    environment:
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+      - KeyVault__Uri=${KEYVAULT_URI:-}
+      - KeyVault__Enabled=${KEYVAULT_ENABLED:-true}
+
+  propertyservice:
+    ports:
+      - "${PROPERTY_SERVICE_HTTP_PORT:-5281}:80"
+      - "${PROPERTY_SERVICE_HTTPS_PORT:-7283}:443"
+    volumes:
+      - ./Microservices/PropertyService:/src/Microservices/PropertyService:ro
+      # Azure CLI token cache (Windows - read-write because Azure CLI needs to write cache files)
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+      # For Linux/Mac, uncomment and use:
+      # - ${HOME}/.azure:/root/.azure:rw
+    environment:
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+
+  contentservice:
+    ports:
+      - "${CONTENT_SERVICE_HTTP_PORT:-5001}:80"
+      - "${CONTENT_SERVICE_HTTPS_PORT:-7001}:443"
+    volumes:
+      - ./Microservices/ContentService:/src/Microservices/ContentService:ro
+      # Azure CLI token cache (Windows - read-write because Azure CLI needs to write cache files)
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+      # For Linux/Mac, uncomment and use:
+      # - ${HOME}/.azure:/root/.azure:rw
+    environment:
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+
+  documentservice:
+    ports:
+      - "${DOCUMENT_SERVICE_HTTP_PORT:-5002}:80"
+      - "${DOCUMENT_SERVICE_HTTPS_PORT:-7002}:443"
+    volumes:
+      - ./Microservices/DocumentService:/src/Microservices/DocumentService:ro
+      # Azure CLI token cache (Windows - read-write because Azure CLI needs to write cache files)
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+      # For Linux/Mac, uncomment and use:
+      # - ${HOME}/.azure:/root/.azure:rw
+    environment:
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+
+  apikeyservice:
+    ports:
+      - "${APIKEY_SERVICE_HTTP_PORT:-5003}:80"
+      - "${APIKEY_SERVICE_HTTPS_PORT:-7003}:443"
+    volumes:
+      - ./Microservices/ApiKeyService:/src/Microservices/ApiKeyService:ro
+      # Azure CLI token cache (Windows - read-write because Azure CLI needs to write cache files)
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+      # For Linux/Mac, uncomment and use:
+      # - ${HOME}/.azure:/root/.azure:rw
+    environment:
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+

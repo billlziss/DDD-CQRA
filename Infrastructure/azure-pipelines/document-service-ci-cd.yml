@@ -1,0 +1,475 @@
+# Azure App Service CI/CD Pipeline for DocumentService
+# Deploys DocumentService.API as Azure App Service
+# Includes Bicep infrastructure deployment
+# Manual trigger only - run manually from Azure DevOps
+
+trigger: none
+
+pr: none
+
+name: 'DocumentService CI/CD'
+
+# Manual trigger with environment selection
+parameters:
+  - name: deployEnvironment
+    displayName: 'Deploy to Environment (Manual Run Only)'
+    type: string
+    default: 'none'
+    values:
+      - none
+      - dev
+      - qa
+      - prod
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  - name: DOTNET_VERSION
+    value: '8.0.404'
+  - name: buildConfiguration
+    value: 'Release'
+  - name: serviceName
+    value: 'DocumentService'
+  - name: apiProjectPath
+    value: 'Microservices/DocumentService/DocumentService.API'
+  - name: apiProjectFile
+    value: 'Microservices/DocumentService/DocumentService.API/DocumentService.API.csproj'
+  - name: solutionFile
+    value: 'Microservices/DocumentService/DocumentService.sln'
+  # Environment determined by branch or parameter
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/develop') }}:
+    - name: targetEnvironment
+      value: 'dev'
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/staging') }}:
+    - name: targetEnvironment
+      value: 'staging'
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+    - name: targetEnvironment
+      value: 'prod'
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/master') }}:
+    - name: targetEnvironment
+      value: 'prod'
+  - name: targetEnvironment
+    value: ${{ coalesce(variables.targetEnvironment, parameters.deployEnvironment, 'dev') }}
+  - name: resourceGroup
+    value: 'rg-micsvc-$(targetEnvironment)'
+  - name: appServiceName
+    value: 'appsvc-micsvc-document-$(targetEnvironment)'
+
+stages:
+  # ============================================================
+  # STAGE 1: Build
+  # ============================================================
+  - stage: Build
+    displayName: 'Build $(serviceName)'
+    jobs:
+      - job: BuildSolution
+        displayName: 'Build Solution'
+        steps:
+          - checkout: self
+            fetchDepth: 0
+
+          - task: UseDotNet@2
+            displayName: 'Install .NET SDK'
+            inputs:
+              packageType: 'sdk'
+              version: $(DOTNET_VERSION)
+
+          - bash: |
+              dotnet build --configuration $(buildConfiguration)
+            displayName: 'Build Solution'
+            workingDirectory: '$(System.DefaultWorkingDirectory)/$(apiProjectPath)'
+
+  # ============================================================
+  # STAGE 4: Publish Artifacts
+  # ============================================================
+  - stage: Publish
+    displayName: 'Publish $(serviceName)'
+    dependsOn: Build
+    jobs:
+      - job: PublishAppService
+        displayName: 'Publish App Service'
+        steps:
+          - checkout: self
+            fetchDepth: 0
+
+          - task: UseDotNet@2
+            displayName: 'Install .NET SDK'
+            inputs:
+              packageType: 'sdk'
+              version: $(DOTNET_VERSION)
+
+          - bash: |
+              dotnet build --configuration $(buildConfiguration)
+            displayName: 'Build Solution'
+            workingDirectory: '$(System.DefaultWorkingDirectory)/$(apiProjectPath)'
+
+          - bash: |
+              echo "Publishing $(serviceName) API..."
+
+              mkdir -p "$(Build.ArtifactStagingDirectory)/publish/$(serviceName).API"
+
+              echo "=========================================="
+              echo "Publishing: $(apiProjectFile)"
+              echo "=========================================="
+
+              publish_path="$(Build.ArtifactStagingDirectory)/publish/$(serviceName).API"
+              dotnet publish --no-build --configuration $(buildConfiguration) --output "$publish_path"
+
+              echo "Published to: $publish_path"
+              echo "Contents:"
+              ls -la "$publish_path"
+            displayName: 'Publish API Project'
+            workingDirectory: '$(System.DefaultWorkingDirectory)/$(apiProjectPath)'
+
+          - task: PublishBuildArtifacts@1
+            displayName: 'Upload Artifacts'
+            inputs:
+              pathtoPublish: '$(Build.ArtifactStagingDirectory)/publish'
+              artifactName: '$(serviceName)-app-service'
+
+  # ============================================================
+  # STAGE 5: Deploy to Development
+  # ============================================================
+  - stage: DeployDev
+    displayName: 'Deploy $(serviceName) to Development'
+    dependsOn: Publish
+    condition: |
+      and(
+        succeeded(),
+        or(
+          and(
+            eq(variables['Build.SourceBranch'], 'refs/heads/develop'),
+            eq('${{ parameters.deployEnvironment }}', 'none')
+          ),
+          eq('${{ parameters.deployEnvironment }}', 'dev')
+        )
+      )
+    variables:
+      - name: targetEnvironment
+        value: 'dev'
+      - name: appServiceName
+        value: 'appsvc-micsvc-document-dev'
+    jobs:
+      - deployment: DeployToDev
+        displayName: 'Deploy to Development'
+        environment: 'documentservice-dev'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - bash: |
+                    echo "=========================================="
+                    echo "Deployment Configuration"
+                    echo "=========================================="
+                    echo "Branch: $(Build.SourceBranch)"
+                    echo "App Service: $(appServiceName)"
+                    echo "Environment: dev"
+                    echo "=========================================="
+                  displayName: 'Display Deployment Configuration'
+
+                - task: DownloadBuildArtifacts@0
+                  displayName: 'Download Build Artifacts'
+                  inputs:
+                    buildType: 'current'
+                    downloadType: 'single'
+                    artifactName: '$(serviceName)-app-service'
+                    downloadPath: '$(System.ArtifactsDirectory)'
+
+                - bash: |
+                    sudo apt-get update -qq
+                    sudo apt-get install -y zip
+                  displayName: 'Install zip utility'
+                  
+                - task: AzureCLI@2
+                  displayName: 'Deploy to Development App Service'
+                  inputs:
+                    azureSubscription: 'resource-manager-service'
+                    scriptType: 'bash'
+                    scriptLocation: 'inlineScript'
+                    inlineScript: |
+                      set -e
+                      
+                      APP_SERVICE_NAME="$(appServiceName)"
+                      ARTIFACT_DIR="$(System.ArtifactsDirectory)/$(serviceName)-app-service/$(serviceName).API"
+                      
+                      echo "=========================================="
+                      echo "Deploying to Development App Service"
+                      echo "=========================================="
+                      echo "App Service: $APP_SERVICE_NAME"
+                      echo "Artifact Directory: $ARTIFACT_DIR"
+                      
+                      # Verify artifact directory exists
+                      if [ ! -d "$ARTIFACT_DIR" ]; then
+                        echo "##vso[task.logissue type=error]Artifact directory not found: $ARTIFACT_DIR"
+                        exit 1
+                      fi
+                      
+                      # Get resource group
+                      RESOURCE_GROUP=$(az resource list \
+                        --name "$APP_SERVICE_NAME" \
+                        --resource-type "Microsoft.Web/sites" \
+                        --query "[0].resourceGroup" -o tsv)
+                      
+                      if [ -z "$RESOURCE_GROUP" ] || [ "$RESOURCE_GROUP" == "null" ]; then
+                        echo "##vso[task.logissue type=error]Could not find App Service: $APP_SERVICE_NAME"
+                        exit 1
+                      fi
+                      
+                      echo "Resource Group: $RESOURCE_GROUP"
+                      
+                      # Create zip file from artifact directory
+                      ZIP_FILE="$(System.DefaultWorkingDirectory)/$(serviceName)-dev-deploy.zip"
+                      cd "$ARTIFACT_DIR"
+                      zip -r "$ZIP_FILE" . -q
+                      
+                      echo "Deploying zip package to App Service..."
+                      az webapp deployment source config-zip \
+                        --resource-group "$RESOURCE_GROUP" \
+                        --name "$APP_SERVICE_NAME" \
+                        --src "$ZIP_FILE" \
+                        --timeout 600
+                      
+                      # Set app settings
+                      echo "Setting app settings..."
+                      az webapp config appsettings set \
+                        --resource-group "$RESOURCE_GROUP" \
+                        --name "$APP_SERVICE_NAME" \
+                        --settings ASPNETCORE_ENVIRONMENT=Development KeyVault__Uri=https://datum-keyvault-dev.vault.azure.net/ \
+                        --output none
+                      
+                      echo "=========================================="
+                      echo "Successfully deployed to $APP_SERVICE_NAME"
+                      echo "=========================================="
+
+  # ============================================================
+  # STAGE 6: Deploy to QA/Staging
+  # ============================================================
+  - stage: DeployQA
+    displayName: 'Deploy $(serviceName) to QA/Staging'
+    dependsOn: Publish
+    condition: |
+      and(
+        succeeded(),
+        or(
+          and(
+            eq(variables['Build.SourceBranch'], 'refs/heads/staging'),
+            eq('${{ parameters.deployEnvironment }}', 'none')
+          ),
+          eq('${{ parameters.deployEnvironment }}', 'qa')
+        )
+      )
+    variables:
+      - name: targetEnvironment
+        value: 'staging'
+      - name: appServiceName
+        value: 'appsvc-micsvc-document-staging'
+    jobs:
+      - deployment: DeployToQA
+        displayName: 'Deploy to QA/Staging'
+        environment: 'documentservice-staging'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - bash: |
+                    echo "=========================================="
+                    echo "Deployment Configuration"
+                    echo "=========================================="
+                    echo "Branch: $(Build.SourceBranch)"
+                    echo "App Service: $(appServiceName)"
+                    echo "Environment: staging"
+                    echo "=========================================="
+                  displayName: 'Display Deployment Configuration'
+
+                - task: DownloadBuildArtifacts@0
+                  displayName: 'Download Build Artifacts'
+                  inputs:
+                    buildType: 'current'
+                    downloadType: 'single'
+                    artifactName: '$(serviceName)-app-service'
+                    downloadPath: '$(System.ArtifactsDirectory)'
+
+                - bash: |
+                    sudo apt-get update -qq
+                    sudo apt-get install -y zip
+                  displayName: 'Install zip utility'
+                  
+                - task: AzureCLI@2
+                  displayName: 'Deploy to Staging App Service'
+                  inputs:
+                    azureSubscription: 'resource-manager-service'
+                    scriptType: 'bash'
+                    scriptLocation: 'inlineScript'
+                    inlineScript: |
+                      set -e
+                      
+                      APP_SERVICE_NAME="$(appServiceName)"
+                      ARTIFACT_DIR="$(System.ArtifactsDirectory)/$(serviceName)-app-service/$(serviceName).API"
+                      
+                      echo "=========================================="
+                      echo "Deploying to Staging App Service"
+                      echo "=========================================="
+                      echo "App Service: $APP_SERVICE_NAME"
+                      echo "Artifact Directory: $ARTIFACT_DIR"
+                      
+                      # Get resource group
+                      RESOURCE_GROUP=$(az resource list \
+                        --name "$APP_SERVICE_NAME" \
+                        --resource-type "Microsoft.Web/sites" \
+                        --query "[0].resourceGroup" -o tsv)
+                      
+                      if [ -z "$RESOURCE_GROUP" ] || [ "$RESOURCE_GROUP" == "null" ]; then
+                        echo "##vso[task.logissue type=error]Could not find App Service: $APP_SERVICE_NAME"
+                        exit 1
+                      fi
+                      
+                      echo "Resource Group: $RESOURCE_GROUP"
+                      
+                      # Verify artifact directory exists
+                      if [ ! -d "$ARTIFACT_DIR" ]; then
+                        echo "##vso[task.logissue type=error]Artifact directory not found: $ARTIFACT_DIR"
+                        exit 1
+                      fi
+                      
+                      # Create zip file from artifact directory
+                      ZIP_FILE="$(System.DefaultWorkingDirectory)/$(serviceName)-staging-deploy.zip"
+                      cd "$ARTIFACT_DIR"
+                      zip -r "$ZIP_FILE" . -q
+                      
+                      echo "Deploying zip package to App Service..."
+                      az webapp deployment source config-zip \
+                        --resource-group "$RESOURCE_GROUP" \
+                        --name "$APP_SERVICE_NAME" \
+                        --src "$ZIP_FILE" \
+                        --timeout 600
+                      
+                      # Set app settings
+                      echo "Setting app settings..."
+                      az webapp config appsettings set \
+                        --resource-group "$RESOURCE_GROUP" \
+                        --name "$APP_SERVICE_NAME" \
+                        --settings ASPNETCORE_ENVIRONMENT=Staging KeyVault__Uri=https://datum-keyvault-staging.vault.azure.net/ \
+                        --output none
+                      
+                      echo "=========================================="
+                      echo "Successfully deployed to $APP_SERVICE_NAME"
+                      echo "=========================================="
+
+  # ============================================================
+  # STAGE 7: Deploy to Production
+  # ============================================================
+  - stage: DeployProd
+    displayName: 'Deploy $(serviceName) to Production'
+    dependsOn: Publish
+    condition: |
+      and(
+        succeeded(),
+        or(
+          and(
+            eq(variables['Build.SourceBranch'], 'refs/heads/main'),
+            eq('${{ parameters.deployEnvironment }}', 'none')
+          ),
+          and(
+            eq(variables['Build.SourceBranch'], 'refs/heads/master'),
+            eq('${{ parameters.deployEnvironment }}', 'none')
+          ),
+          eq('${{ parameters.deployEnvironment }}', 'prod')
+        )
+      )
+    variables:
+      - name: targetEnvironment
+        value: 'prod'
+      - name: appServiceName
+        value: 'appsvc-micsvc-document-prod'
+    jobs:
+      - deployment: DeployToProd
+        displayName: 'Deploy to Production'
+        environment: 'documentservice-prod'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - bash: |
+                    echo "=========================================="
+                    echo "Deployment Configuration"
+                    echo "=========================================="
+                    echo "Branch: $(Build.SourceBranch)"
+                    echo "App Service: $(appServiceName)"
+                    echo "Environment: prod"
+                    echo "=========================================="
+                  displayName: 'Display Deployment Configuration'
+
+                - task: DownloadBuildArtifacts@0
+                  displayName: 'Download Build Artifacts'
+                  inputs:
+                    buildType: 'current'
+                    downloadType: 'single'
+                    artifactName: '$(serviceName)-app-service'
+                    downloadPath: '$(System.ArtifactsDirectory)'
+
+                - bash: |
+                    sudo apt-get update -qq
+                    sudo apt-get install -y zip
+                  displayName: 'Install zip utility'
+                  
+                - task: AzureCLI@2
+                  displayName: 'Deploy to Production App Service'
+                  inputs:
+                    azureSubscription: 'resource-manager-service'
+                    scriptType: 'bash'
+                    scriptLocation: 'inlineScript'
+                    inlineScript: |
+                      set -e
+                      
+                      APP_SERVICE_NAME="$(appServiceName)"
+                      ARTIFACT_DIR="$(System.ArtifactsDirectory)/$(serviceName)-app-service/$(serviceName).API"
+                      
+                      echo "=========================================="
+                      echo "Deploying to Production App Service"
+                      echo "=========================================="
+                      echo "App Service: $APP_SERVICE_NAME"
+                      echo "Artifact Directory: $ARTIFACT_DIR"
+                      
+                      # Get resource group
+                      RESOURCE_GROUP=$(az resource list \
+                        --name "$APP_SERVICE_NAME" \
+                        --resource-type "Microsoft.Web/sites" \
+                        --query "[0].resourceGroup" -o tsv)
+                      
+                      if [ -z "$RESOURCE_GROUP" ] || [ "$RESOURCE_GROUP" == "null" ]; then
+                        echo "##vso[task.logissue type=error]Could not find App Service: $APP_SERVICE_NAME"
+                        exit 1
+                      fi
+                      
+                      echo "Resource Group: $RESOURCE_GROUP"
+                      
+                      # Verify artifact directory exists
+                      if [ ! -d "$ARTIFACT_DIR" ]; then
+                        echo "##vso[task.logissue type=error]Artifact directory not found: $ARTIFACT_DIR"
+                        exit 1
+                      fi
+                      
+                      # Create zip file from artifact directory
+                      ZIP_FILE="$(System.DefaultWorkingDirectory)/$(serviceName)-prod-deploy.zip"
+                      cd "$ARTIFACT_DIR"
+                      zip -r "$ZIP_FILE" . -q
+                      
+                      echo "Deploying zip package to App Service..."
+                      az webapp deployment source config-zip \
+                        --resource-group "$RESOURCE_GROUP" \
+                        --name "$APP_SERVICE_NAME" \
+                        --src "$ZIP_FILE" \
+                        --timeout 600
+                      
+                      # Set app settings
+                      echo "Setting app settings..."
+                      az webapp config appsettings set \
+                        --resource-group "$RESOURCE_GROUP" \
+                        --name "$APP_SERVICE_NAME" \
+                        --settings ASPNETCORE_ENVIRONMENT=Production KeyVault__Uri=https://datum-keyvault-prod.vault.azure.net/ \
+                        --output none
+                      
+                      echo "=========================================="
+                      echo "Successfully deployed to $APP_SERVICE_NAME"
+                      echo "=========================================="

@@ -1,0 +1,69 @@
+# .dockerignore for Microservices
+# Exclude unnecessary files from Docker build context
+
+# Build outputs
+**/bin/
+**/obj/
+**/out/
+**/publish/
+
+# IDE files
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user
+**/*.suo
+**/*.sln.docstates
+
+# Test projects
+**/Test/
+**/Tests/
+**/*.Tests/
+**/*.Test/
+**/*.Tests.csproj
+**/*.Test.csproj
+
+# Documentation
+**/*.md
+!README.md
+**/docs/
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Docker
+**/Dockerfile*
+**/docker-compose*.yml
+**/.dockerignore
+
+# Environment files
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Logs
+**/logs/
+**/*.log
+
+# Temporary files
+**/tmp/
+**/temp/
+**/*.tmp
+
+# OS files
+**/.DS_Store
+**/Thumbs.db
+
+# Azure
+**/azure-pipelines/
+**/bicep/
+
+# Node modules (if any)
+**/node_modules/
+
+# Coverage reports
+**/coverage/
+**/*.coverage
+

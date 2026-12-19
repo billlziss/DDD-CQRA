@@ -1,0 +1,34 @@
+<Solution>
+  <Folder Name="/API/">
+    <Project Path="API/CompanyEnrichment.API/CompanyEnrichment.API.csproj" />
+  </Folder>
+  <Folder Name="/Domain/">
+    <Project Path="Domain/CompanyEnrichment.Domain/CompanyEnrichment.Domain.csproj" Id="9b17501f-e53e-44d6-9d4d-9d628f8d82dc" />
+  </Folder>
+  <Folder Name="/Infrastructure/">
+    <Project Path="Infrastructure/CompanyEnrichment.DataAccess/CompanyEnrichment.DataAccess.csproj" Id="c027e64b-35ff-4471-981a-818c87fa6ef1" />
+    <Project Path="Infrastructure/CompanyEnrichment.StorageAccess/CompanyEnrichment.StorageAccess.csproj" Id="60367254-fc2f-4593-a2ef-17c08307f025" />
+  </Folder>
+  <Folder Name="/Infrastructure/Services/">
+    <File Path="EnrichmentOrchestrator.cs" />
+  </Folder>
+  <Folder Name="/Proxies/">
+    <Project Path="Proxies/CompanyEnrichment.Proxies.DataScout/CompanyEnrichment.Proxies.DataScout.csproj" />
+    <Project Path="Proxies/CompanyEnrichment.Proxies.GoogleMaps/CompanyEnrichment.Proxies.GoogleMaps.csproj" Id="b543da7d-19e1-471a-b04e-abcac3b04555" />
+  </Folder>
+  <Folder Name="/Tests/" />
+  <Folder Name="/Tests/API.Tests/">
+    <Project Path="Tests/API.Tests/CompanyEnrichment.API.Tests/CompanyEnrichment.API.Tests.csproj" Id="dab00956-0ff6-437b-a58f-eff80309d971" />
+  </Folder>
+  <Folder Name="/Tests/Domain.Tests/">
+    <Project Path="Tests/Domain.Tests/CompanyEnrichment.Domain.Tests/CompanyEnrichment.Domain.Tests.csproj" Id="3eed3fe8-0ccf-4d09-9dc9-885c3ad7ae29" />
+  </Folder>
+  <Folder Name="/Tests/Infrastructure.Tests/">
+    <Project Path="Tests/Infrastructure.Tests/CompanyEnrichment.DataAccess.Tests/CompanyEnrichment.DataAccess.Tests.csproj" Id="1de04f04-cf24-424f-9ae1-9d124a82b934" />
+    <Project Path="Tests/Infrastructure.Tests/CompanyEnrichment.StorageAccess.Tests/CompanyEnrichment.StorageAccess.Tests.csproj" Id="52a7c33d-2fd5-4f06-bf38-363fcb3b789d" />
+  </Folder>
+  <Folder Name="/Tests/Proxies.Tests/">
+    <Project Path="Tests/Proxies.Tests/CompanyEnrichment.Proxies.DataScout/CompanyEnrichment.Proxies.DataScout.Tests.csproj" Id="47d40f84-f86a-4308-af9a-60b004c267ab" />
+    <Project Path="Tests/Proxies.Tests/CompanyEnrichment.Proxies.GoogleMaps.Tests/CompanyEnrichment.Proxies.GoogleMaps.Tests.csproj" Id="7e7066c6-2559-49c0-a43f-8095f0329ca8" />
+  </Folder>
+</Solution>

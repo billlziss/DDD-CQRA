@@ -1,0 +1,226 @@
+services:
+  # Note: SQL Server connection strings are provided via Azure Key Vault
+  # No local SQL Server container is needed
+
+  # AuthService
+  authservice:
+    build:
+      context: .
+      dockerfile: AuthService/Dockerfile
+    container_name: datum-authservice
+    ports:
+      - "5058:80"
+      - "7259:443"
+    volumes:
+      # Mount Azure CLI token cache for Key Vault access (Windows)
+      # Note: Mounted as read-write because Azure CLI needs to write cache files (commandIndex.json, versionCheck.json)
+      # The token files (accessTokens.json) are read-only, but CLI needs writable cache directory
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+      # For Linux/Mac, use: - ${HOME}/.azure:/root/.azure:rw
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+      # Key Vault is disabled by default - set KEYVAULT_URI and KEYVAULT_ENABLED=true to enable
+      - KeyVault__Uri=${KEYVAULT_URI:-}
+      - KeyVault__Enabled=${KEYVAULT_ENABLED:-false}
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID:-}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID:-}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET:-}
+      - Jwt__Key=dH5SFOnC9SYyo6akbkCENp6joYtaNKVC
+      - Jwt__Audience=dtd
+      - Jwt__Issuer=datum-dev-api
+      - Jwt__Accesslifetime=3
+      - Jwt__RefreshLifetimeDays=14
+      - Jwt__Clockskew=0
+    networks:
+      - datum-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # PropertyService
+  propertyservice:
+    build:
+      context: .
+      dockerfile: PropertyService/Dockerfile
+    container_name: datum-propertyservice
+    ports:
+      - "5281:80"
+      - "7283:443"
+    volumes:
+      # Mount Azure CLI token cache (read-write because Azure CLI needs to write cache files)
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+      # Key Vault is disabled by default - set KEYVAULT_URI and KEYVAULT_ENABLED=true to enable
+      - KeyVault__Uri=${KEYVAULT_URI:-}
+      - KeyVault__Enabled=${KEYVAULT_ENABLED:-false}
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID:-}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID:-}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET:-}
+      - Authentication__JwtKey=dH5SFOnC9SYyo6akbkCENp6joYtaNKVC
+      - Authentication__Issuer=datum-dev-api
+      - Authentication__Audience=dtd
+      - Cors__AllowedOrigins__0=http://localhost:3000
+      - Cors__AllowedOrigins__1=http://localhost:4200
+      - Cors__AllowedOrigins__2=https://localhost:3000
+      - AzureStorage__CdnUrl=https://datumdoc.azureedge.net
+      - AzureStorage__UserProfilePictureLgContainer=datumfilecontainer/user/lg
+      - Dashboard__Url=http://localhost:3000
+    depends_on:
+      authservice:
+        condition: service_started
+    networks:
+      - datum-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ContentService
+  contentservice:
+    build:
+      context: .
+      dockerfile: ContentService/Dockerfile
+    container_name: datum-contentservice
+    ports:
+      - "5001:80"
+      - "7001:443"
+    volumes:
+      # Mount Azure CLI token cache (read-write because Azure CLI needs to write cache files)
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+      # Key Vault is disabled by default - set KEYVAULT_URI and KEYVAULT_ENABLED=true to enable
+      - KeyVault__Uri=${KEYVAULT_URI:-}
+      - KeyVault__Enabled=${KEYVAULT_ENABLED:-false}
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID:-}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID:-}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET:-}
+      - Jwt__Issuer=DatumAuthService
+      - Jwt__Audience=DatumApis
+      - Jwt__SecretKey=YourDevelopmentSecretKeyHere123456789012345678901234567890
+      - Cors__AllowedOrigins__0=http://localhost:3000
+      - Cors__AllowedOrigins__1=http://localhost:4200
+      - Cors__AllowedOrigins__2=https://localhost:3000
+      - HASHID_SALT=Datum_2024
+    depends_on:
+      authservice:
+        condition: service_started
+    networks:
+      - datum-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # DocumentService
+  documentservice:
+    build:
+      context: .
+      dockerfile: DocumentService/Dockerfile
+    container_name: datum-documentservice
+    ports:
+      - "5002:80"
+      - "7002:443"
+    volumes:
+      # Mount Azure CLI token cache (read-write because Azure CLI needs to write cache files)
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+      # Key Vault is disabled by default - set KEYVAULT_URI and KEYVAULT_ENABLED=true to enable
+      - KeyVault__Uri=${KEYVAULT_URI:-}
+      - KeyVault__Enabled=${KEYVAULT_ENABLED:-false}
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID:-}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID:-}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET:-}
+      - Authentication__JwtKey=dH5SFOnC9SYyo6akbkCENp6joYtaNKVC
+      - Authentication__Issuer=datum-dev-api
+      - Authentication__Audience=dtd
+      - Cors__AllowedOrigins__0=http://localhost:3000
+      - Cors__AllowedOrigins__1=http://localhost:4200
+      - Cors__AllowedOrigins__2=https://localhost:3000
+      - AzureStorage__ConnectionString=
+      - AzureStorage__ContainerName=documents
+      - AzureStorage__AgreementContainer=agreements
+      - AzureStorage__DocumentContainer=documents
+    depends_on:
+      authservice:
+        condition: service_started
+    networks:
+      - datum-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ApiKeyService
+  apikeyservice:
+    build:
+      context: .
+      dockerfile: ApiKeyService/Dockerfile
+    container_name: datum-apikeyservice
+    ports:
+      - "5003:80"
+      - "7003:443"
+    volumes:
+      # Mount Azure CLI token cache (read-write because Azure CLI needs to write cache files)
+      - ${USERPROFILE}/.azure:/root/.azure:rw
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      # Connection strings are provided via Azure Key Vault
+      # ConnectionStrings__DefaultConnection will be loaded from Key Vault
+      # Key Vault is disabled by default - set KEYVAULT_URI and KEYVAULT_ENABLED=true to enable
+      - KeyVault__Uri=${KEYVAULT_URI:-}
+      - KeyVault__Enabled=${KEYVAULT_ENABLED:-false}
+      - AZURE_TENANT_ID=${AZURE_TENANT_ID:-}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID:-}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET:-}
+      - Authentication__JwtKey=dH5SFOnC9SYyo6akbkCENp6joYtaNKVC
+      - Authentication__Issuer=datum-dev-api
+      - Authentication__Audience=dtd
+      - Cors__AllowedOrigins__0=http://localhost:3000
+      - Cors__AllowedOrigins__1=http://localhost:4200
+      - Cors__AllowedOrigins__2=https://localhost:3000
+    depends_on:
+      authservice:
+        condition: service_started
+    networks:
+      - datum-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:80/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  datum-network:
+    driver: bridge
+

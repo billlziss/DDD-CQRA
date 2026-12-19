@@ -1,0 +1,48 @@
+{
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "swagger",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "KeyVault__Uri": "https://datum-keyvault-dev.vault.azure.net/",
+        "KeyVault__Enabled": "true",
+        "Microservices__AuthService__BaseUrl": "http://localhost:5058"
+      },
+      "dotnetRunMessages": true,
+      "applicationUrl": "http://localhost:5001"
+    },
+    "https": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "swagger",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "KeyVault__Uri": "https://datum-keyvault-dev.vault.azure.net/",
+        "KeyVault__Enabled": "true",
+        "Microservices__AuthService__BaseUrl": "http://localhost:5058"
+      },
+      "dotnetRunMessages": true,
+      "applicationUrl": "https://localhost:7001;http://localhost:5001"
+    },
+    "IIS Express": {
+      "commandName": "IISExpress",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "KeyVault__Uri": "https://datum-keyvault-dev.vault.azure.net/",
+        "KeyVault__Enabled": "true"
+      }
+    }
+  },
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "iisSettings": {
+    "windowsAuthentication": false,
+    "anonymousAuthentication": true,
+    "iisExpress": {
+      "applicationUrl": "http://localhost:54290/",
+      "sslPort": 44329
+    }
+  }
+}
